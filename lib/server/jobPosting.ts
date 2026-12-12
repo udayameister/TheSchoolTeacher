@@ -1,3 +1,4 @@
+import { schoolAccess } from './billing';
 import type { Job, JobPay, JobStatus, MasterKind, PayMode, ScreeningQuestion, UserAccount } from '@/types';
 import type { Lookup } from '@/lib/jobs/filters';
 import { daysLeft, isIsoDate } from '@/lib/jobs/dates';
@@ -106,6 +107,7 @@ export function saveJob(db: Store, user: UserAccount, input: Record<string, unkn
   const publish = input.publish === true;
   if (publish && school.verification !== 'verified') return { error: 'post.errNotVerified' };
   if (publish && (daysLeft(fields.lastDate) ?? -1) < 0) return { error: 'post.errLastDatePast' };
+  if (publish && existing?.status !== 'published' && !schoolAccess(db, school).allowed) return { error: 'post.errSubscription' };
   const at = nowIso();
   const fromSchool = {
     kind: 'school' as const, schoolId: school.id, orgName: school.name, boardIds: school.boardIds, managementTypeId: school.managementTypeId,
@@ -141,6 +143,7 @@ export function setJobStatus(db: Store, user: UserAccount, jobId: string, status
   if (status === 'published') {
     if (school?.verification !== 'verified') return { error: 'post.errNotVerified' };
     if ((daysLeft(job.lastDate) ?? -1) < 0) return { error: 'post.errLastDatePast' };
+    if (job.status !== 'published' && school && !schoolAccess(db, school).allowed) return { error: 'post.errSubscription' };
   }
   const published = status === 'published' && job.status !== 'published';
   job.status = status;

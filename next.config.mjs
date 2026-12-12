@@ -2,7 +2,7 @@
 
 // Private areas: never indexed (see also lib/site.ts and app/robots.ts). Adapted from AcadeXMatch next.config.mjs.
 const NOINDEX = ['/admin', '/admin/:path*', '/candidate/:path*', '/school/:path*', '/account', '/account/:path*',
-  '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/api/:path*'];
+  '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/api/:path*', '/invoice/:path*', '/events/mine'];
 
 const nextConfig = {
   reactStrictMode: true,

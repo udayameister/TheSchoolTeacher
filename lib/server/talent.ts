@@ -1,3 +1,4 @@
+import { schoolAccess } from './billing';
 import type { Job, TalentInvite, UserAccount } from '@/types';
 import { audit, newId, type Store } from './db';
 import { canManageSchool, currentSchool } from './schools';
@@ -48,7 +49,7 @@ export function cleanTalentFilters(q: Record<string, string | undefined>): Talen
 export function searchTalent(db: Store, user: UserAccount, f: TalentFilters, page = 1): { results: TalentCard[]; total: number } | null {
   if (!can(user, 'talent')) return null;
   const school = currentSchool(db, user);
-  if (!school) return null;
+  if (!school || !schoolAccess(db, school).allowed) return null;
   const lookup = lookupOf(db);
   const mineApps = new Set(db.applications.filter(a => a.schoolId === school.id).map(a => a.candidateId));
   const cards: TalentCard[] = [];
@@ -89,6 +90,8 @@ export function inviteTalent(db: Store, user: UserAccount, input: { candidateId?
   if (!can(user, 'talent')) return { error: 'team.errPermission' };
   const job = db.jobs.find(j => j.id === String(input.jobId || ''));
   if (!job || !canManageSchool(db, user, job.schoolId) || !invitableJobs(db, job.schoolId!).some(j => j.id === job.id)) return { error: 'talent.errJob' };
+  const sch = db.schools.find(s => s.id === job.schoolId);
+  if (!sch || !schoolAccess(db, sch).allowed) return { error: 'post.errSubscription' };
   const cand = db.users.find(u => u.id === String(input.candidateId || '') && u.role === 'candidate' && u.status === 'active');
   if (!cand || !db.profiles[cand.id]?.discoverable || !matchingAllowed(db, cand.id)) return { error: 'talent.errCandidate' };
   if (db.applications.some(a => a.jobId === job.id && a.candidateId === cand.id)) return { error: 'talent.errApplied' };

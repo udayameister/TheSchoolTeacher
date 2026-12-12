@@ -104,6 +104,16 @@ AUTH_SECRET=
 # LOCAL TESTING ONLY: show the sample vacancies created by `npm run seed:demo`. Never set this on the live site.
 # TST_SHOW_DEMO=1
 
+# ---------------------------------------------------------------- Payments (Razorpay)
+# From dashboard.razorpay.com → Account & Settings → API keys. Start with TEST keys (rzp_test_...): the admin
+# pages and invoices then say "TEST". Without keys, schools can only pay offline (recorded by the admin).
+# RAZORPAY_KEY_ID=rzp_test_xxxxxxxxxxxx
+# RAZORPAY_KEY_SECRET=
+# Webhook: Razorpay dashboard → Webhooks → URL https://www.theschoolteacher.in/api/payments/webhook, events
+# payment.captured, order.paid, payment.failed, refund.created, refund.processed, refund.failed. Paste its secret here.
+# RAZORPAY_WEBHOOK_SECRET=
+# DEVELOPERS ONLY: point the server at a local mock of the Razorpay API. Never set this on the live site.
+# RAZORPAY_API_BASE=http://127.0.0.1:4010
+
 # ---------------------------------------------------------------- Later phases (not used yet)
-# Razorpay (Phase 5): RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET
 # IndexNow (Phase 6): INDEXNOW_KEY

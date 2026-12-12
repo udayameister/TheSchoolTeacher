@@ -224,8 +224,31 @@ slots, panel scoring, offer letters, talent search, reports. Subscription gating
   the last 12 months, shown only with ≥3 vacancies per post; pay levels from master data; a gross-pay estimator where the
   reader enters DA/HRA rates). Content files carry English and Hindi; a test checks both are present.
 
+## Money (Phase 5)
+Everything priced is data: category prices are master data (`schoolCategories`, meta `annualPrice`, `management`,
+`upToClass`, `minBranches`); period, grace days, GST, seller details, invoice prefix, launch offer, event-listing
+price and contribution limits are admin settings (`tst_settings` → billing). Nothing in code is a price.
+
+- `lib/server/billing.ts` — pure rules: a school's category (admin override → group size → management type →
+  smallest "up to class"), `schoolAccess` (paid → grace unless ended → not enforced → not verified → launch offer →
+  free category → none/expired), GST quote (CGST+SGST inside the seller's state, IGST otherwise, none without a
+  GSTIN), invoice numbers per Indian financial year, `activate` / `revoke`.
+- `lib/server/payments.ts` — Razorpay (adapted from AcadeXMatch): server-priced orders, checkout and webhook
+  HMAC checks, idempotent `completePayment`, refunds (Razorpay or recorded manually; "end access" sets
+  `subscription.ended`, skipping grace), offline payments with GST split out of the total, hourly
+  reconciliation of open orders and renewal reminders 30/7/1/0 days ahead (instrumentation.ts).
+- Gating: publishing a vacancy (`saveJob`, `setJobStatus`) and talent search/invites need `schoolAccess.allowed`.
+  Already published vacancies are never taken down.
+- Events (`lib/server/events.ts`): anyone signed in can list a workshop or training; free or paid per settings,
+  admin review before publishing, public `/events` with schema.org Event JSON-LD.
+- Pages: `/school/billing`, `/invoice/[id]` (printable GST invoice / receipt), `/account` (my payments),
+  `/events`, `/events/mine`; admin `/admin/billing`, `/admin/payments` (ledger, CSV, refunds, offline payments,
+  reconcile), `/admin/events`, category override under `/admin/schools`.
+- Tables: `tst_payments`, `tst_events`, `tst_billing_reminders`. Tests: `tests/money.test.ts` runs against a
+  local mock of the Razorpay API.
+
 ## Next phases
-2 Candidate core · 3 School core · 4 Hiring tools · 5 Money · 6 Government notices & growth · 7 Hardening
+Done: 1 Foundation · 2 Candidate core · 3 School core · 4 Hiring tools · 5 Money. Next: 6 Government notices & growth · 7 Hardening
 (see the build prompt). AcadeXMatch modules earmarked for reuse: resume parser/checker/builder, ATS
 pipeline, interview slots + ICS, selection committee, offer letters, events, payments (Razorpay),
 crawler + notice parser, help bot, SEO helpers.

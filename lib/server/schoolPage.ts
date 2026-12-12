@@ -15,6 +15,6 @@ export function schoolTabs(user: UserAccount): string[] {
   return [
     'dashboard', ...(can(user, 'jobs') ? ['jobs'] : []), 'applicants', ...(can(user, 'interviews') ? ['interviews'] : []),
     ...(can(user, 'talent') ? ['talent'] : []), ...(can(user, 'offers') ? ['offers'] : []), ...(can(user, 'reports') ? ['reports'] : []),
-    ...(can(user, 'team') ? ['team'] : []), 'profile',
+    ...(can(user, 'team') ? ['team'] : []), 'profile', ...(user.role === 'school_admin' ? ['billing'] : []),
   ];
 }

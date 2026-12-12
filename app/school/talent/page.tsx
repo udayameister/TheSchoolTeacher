@@ -5,6 +5,8 @@ import { withDb } from '@/lib/server/db';
 import { currentSchool } from '@/lib/server/schools';
 import { lookupOf } from '@/lib/server/catalog';
 import { listMaster } from '@/lib/server/masterData';
+import { schoolAccess } from '@/lib/server/billing';
+import Link from 'next/link';
 import { cleanTalentFilters, invitableJobs, PAGE_SIZE, searchTalent } from '@/lib/server/talent';
 import { nameOf, namesOf } from '@/lib/jobs/display';
 import TalentInvite from '@/components/school/TalentInvite';
@@ -25,6 +27,7 @@ export default async function TalentPage({ searchParams }: { searchParams: Promi
     if (!school) return null;
     const opts = (kind: MasterKind, parent?: string) => listMaster(db, kind).filter(i => !parent || i.parentId === parent).map(i => ({ id: i.id, name: nameOf(lookupOf(db), i.id, locale) }));
     return {
+      allowed: schoolAccess(db, school).allowed,
       lookup: lookupOf(db),
       res: searched ? searchTalent(db, user, f, page) : null,
       jobs: invitableJobs(db, school.id).map(j => ({ id: j.id, title: j.title })),
@@ -47,6 +50,7 @@ export default async function TalentPage({ searchParams }: { searchParams: Promi
         <h1 className="text-2xl font-bold">{t('talent.title')}</h1>
         <p className="text-ink-soft">{t('talent.intro')}</p>
       </div>
+      {!d.allowed && <p className="rounded-lg border border-marigold-300 bg-marigold-50 p-3">{t('billing.needSubscription')} <Link href="/school/billing">{t('billing.goToBilling')}</Link></p>}
       <form method="get" className="card grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <input type="hidden" name="go" value="1" />
         {sel('subject', t('profile.subjects'))}

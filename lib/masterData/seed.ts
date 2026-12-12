@@ -14,7 +14,7 @@ import type { MasterItem, MasterKind, MetaValue } from '@/types';
  * Bump SEED_VERSION when you add seed items or seed meta fields, so existing databases pick them up.
  * Meta fields that are missing on an existing item are filled in; values that exist are never changed.
  */
-export const SEED_VERSION = 2;
+export const SEED_VERSION = 3;
 
 interface SeedItem { code: string; name: string; nameHi?: string; parent?: string; verify?: boolean; meta?: Record<string, MetaValue> }
 
@@ -248,10 +248,10 @@ const PANEL: SeedItem[] = [
 ];
 
 const SCHOOL_CATEGORIES: SeedItem[] = [
-  { code: 'GOVT_AIDED', name: 'Government / aided', verify: true, meta: { annualPrice: 0, maxBranches: 1 } },
-  { code: 'PRIVATE_UPTO_VIII', name: 'Private (up to Class VIII)', verify: true, meta: { annualPrice: 0, maxBranches: 1 } },
-  { code: 'PRIVATE_UPTO_XII', name: 'Private (up to Class XII)', verify: true, meta: { annualPrice: 0, maxBranches: 1 } },
-  { code: 'INTERNATIONAL_GROUP', name: 'International / multi-branch group', verify: true, meta: { annualPrice: 0, maxBranches: 10 } },
+  { code: 'GOVT_AIDED', name: 'Government / aided', nameHi: 'सरकारी / सहायता प्राप्त', verify: true, meta: { annualPrice: 0, maxBranches: 1, management: 'CENTRAL_GOVT,STATE_GOVT,LOCAL_BODY,GOVT_AIDED' } },
+  { code: 'PRIVATE_UPTO_VIII', name: 'Private (up to Class VIII)', nameHi: 'निजी (कक्षा VIII तक)', verify: true, meta: { annualPrice: 0, maxBranches: 1, upToClass: 8 } },
+  { code: 'PRIVATE_UPTO_XII', name: 'Private (up to Class XII)', nameHi: 'निजी (कक्षा XII तक)', verify: true, meta: { annualPrice: 0, maxBranches: 1, upToClass: 12 } },
+  { code: 'INTERNATIONAL_GROUP', name: 'International / multi-branch group', nameHi: 'अंतरराष्ट्रीय / बहु-शाखा समूह', verify: true, meta: { annualPrice: 0, maxBranches: 10, management: 'INTERNATIONAL', minBranches: 2 } },
 ];
 
 export const SEED: Partial<Record<MasterKind, SeedItem[]>> = {
@@ -278,6 +278,7 @@ export function seedMasterData(db: { master: Partial<Record<MasterKind, MasterIt
       if (existing) {
         // Fill in meta fields added in a later seed version; never overwrite an existing value.
         for (const [k, v] of Object.entries(s.meta || {})) if (existing.meta[k] === undefined) existing.meta[k] = v;
+        if (s.nameHi && !existing.nameHi) existing.nameHi = s.nameHi;
         if (s.code in UDISE_PREFIX && kind === 'states' && existing.meta.udisePrefix && !existing.verify && existing.updatedBy === 'seed') existing.verify = true;
         return;
       }

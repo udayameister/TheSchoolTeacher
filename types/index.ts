@@ -197,6 +197,12 @@ export interface School {
   offerTemplate?: string | null;
   /** Who signs offer letters. */
   offerSignatory?: { name: string; designation: string } | null;
+  /** Subscription category set by the admin; empty = worked out from the school's details (lib/server/billing.ts). */
+  planCategoryId?: string | null;
+  /** Paid subscription (launch-offer access is worked out from the settings, not stored here). */
+  subscription?: SchoolSubscription | null;
+  /** Billing details printed on invoices. */
+  billing?: BillingDetails | null;
   verification: VerificationStatus;
   verificationNote?: string | null;
   submittedAt?: string | null;
@@ -631,4 +637,84 @@ export interface ImportItem {
   lastSeenAt: string;
   reviewedBy?: string | null;
   reviewedAt?: string | null;
+}
+
+
+// ------------------------------------------------------------------ money (phase 5)
+
+export interface SchoolSubscription { activeUntil: string; categoryId?: string | null; lastPaymentId?: string | null; since?: string | null; /** Ended early by a refund: no grace period. */ ended?: boolean }
+export interface BillingDetails { legalName: string; gstin?: string | null; address?: string | null; pincode?: string | null }
+
+/** Everything about prices and payments the admin controls (Admin → Billing). Amounts in rupees. */
+export interface BillingSettings {
+  /** When off, schools can post vacancies and use talent search without a subscription. */
+  enforce: boolean;
+  durationMonths: number;
+  /** Days after the end date during which the school keeps access (and is reminded to renew). */
+  graceDays: number;
+  gstPercent: number;
+  seller: { legalName: string; gstin: string; address: string; stateId: string | null; email: string; sac: string };
+  invoicePrefix: string;
+  launchOffer: { enabled: boolean; freeUntil: string | null; categoryIds: string[] };
+  events: { priceInr: number; freeUntil: string | null };
+  donations: { enabled: boolean; minInr: number; maxInr: number };
+}
+
+export type PaymentProduct = 'school_subscription' | 'event_listing' | 'donation';
+export interface PaymentEvent { at: string; type: 'created' | 'paid' | 'failed' | 'refund' | 'access_ended' | 'note'; note?: string }
+export interface PaymentRefund { id: string; amount: number; at: string; status: 'pending' | 'processed' | 'failed'; note?: string; manual?: boolean }
+
+export interface Payment {
+  id: string;
+  userId: string; userName: string; userEmail: string;
+  product: PaymentProduct;
+  schoolId?: string | null; schoolName?: string | null;
+  categoryId?: string | null; categoryName?: string | null; months?: number;
+  eventId?: string | null; eventTitle?: string | null;
+  /** Price before GST, GST split and the total charged (rupees). Donations carry no GST. */
+  base: number; gstPercent: number; cgst: number; sgst: number; igst: number; amount: number;
+  currency: 'INR';
+  status: 'created' | 'paid' | 'failed';
+  source: 'razorpay' | 'offline';
+  /** Bill-to details as they were when the invoice was issued. */
+  buyer: { name: string; gstin?: string | null; address?: string | null; stateId?: string | null; stateName?: string | null };
+  razorpayOrderId?: string | null; razorpayPaymentId?: string | null;
+  method?: string | null; methodDetail?: string | null; gatewayFee?: number | null; gatewayTax?: number | null;
+  invoiceNumber?: string | null;
+  activeFrom?: string | null; activeUntil?: string | null;
+  refunds?: PaymentRefund[]; refundedAmount?: number;
+  events?: PaymentEvent[];
+  failureReason?: string | null;
+  testMode?: boolean;
+  createdAt: string; paidAt?: string | null;
+}
+
+export type EventKind = 'workshop' | 'training' | 'capacity_building' | 'fair' | 'webinar' | 'other';
+export const EVENT_KINDS: EventKind[] = ['workshop', 'training', 'capacity_building', 'fair', 'webinar', 'other'];
+export type EventStatus = 'draft' | 'awaiting_payment' | 'under_review' | 'published' | 'rejected';
+
+/** Workshops, teacher training, board capacity-building sessions and education fairs listed on the site. */
+export interface SchoolEvent {
+  id: string;
+  kind: EventKind;
+  title: string;
+  organiser: string;
+  description: string;
+  mode: 'in_person' | 'online' | 'hybrid';
+  venue?: string | null; city?: string | null; stateId?: string | null;
+  startDate: string; endDate: string; startTime?: string | null;
+  registrationUrl?: string | null;
+  /** What attendees pay, as the organiser writes it ("Free", "₹500"). */
+  feeText?: string | null;
+  audience?: string | null;
+  contactEmail?: string | null;
+  createdBy: string;
+  schoolId?: string | null;
+  status: EventStatus;
+  reviewNote?: string | null;
+  paidAt?: string | null; paymentId?: string | null;
+  /** Listed free (free period, or waived by the admin). */
+  feeWaived?: boolean;
+  createdAt: string; updatedAt: string; publishedAt?: string | null; submittedAt?: string | null;
+  demo?: boolean;
 }

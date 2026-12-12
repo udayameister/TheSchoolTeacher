@@ -63,6 +63,10 @@ export const TABLES: TableDef[] = [
   { coll: 'offers', table: 'tst_offers', shape: 'array', key: byId, cols: [ix('application_id', 'key', 'applicationId'), c('school_id', 'key', 'schoolId'), c('job_id', 'key', 'jobId'), ix('candidate_id', 'key', 'candidateId'), ix('status', 'key'), c('accept_by', 'key', 'acceptBy'), c('issued_at', 'when', 'issuedAt')] },
   { coll: 'talentInvites', table: 'tst_talent_invites', shape: 'array', key: byId, cols: [ix('school_id', 'key', 'schoolId'), c('job_id', 'key', 'jobId'), ix('candidate_id', 'key', 'candidateId'), c('at', 'when')] },
   { coll: 'importSources', table: 'tst_import_sources', shape: 'array', key: byId, cols: [c('name', 'text'), c('kind', 'key'), c('url', 'text'), c('active', 'bool'), c('last_run_at', 'when', 'lastRunAt'), c('last_status', 'key', 'lastStatus')] },
+  { coll: 'payments', table: 'tst_payments', shape: 'array', key: byId, order: 'desc', cols: [ix('user_id', 'key', 'userId'), ix('product', 'key'), ix('school_id', 'key', 'schoolId'), c('event_id', 'key', 'eventId'), c('amount', 'num'), ix('status', 'key'), c('source', 'key'), ix('razorpay_order_id', 'key', 'razorpayOrderId'), c('invoice_number', 'key', 'invoiceNumber'), c('active_until', 'key', 'activeUntil'), c('created_at', 'when', 'createdAt'), c('paid_at', 'when', 'paidAt')] },
+  { coll: 'events', table: 'tst_events', shape: 'array', key: byId, cols: [c('kind', 'key'), c('title', 'text'), c('organiser', 'text'), ix('status', 'key'), c('state_id', 'key', 'stateId'), ix('start_date', 'key', 'startDate'), c('end_date', 'key', 'endDate'), ix('created_by', 'key', 'createdBy'), c('school_id', 'key', 'schoolId'), c('created_at', 'when', 'createdAt')] },
+  { coll: 'billing', table: 'tst_settings', shape: 'scalar', cols: [] },
+  { coll: 'billingReminders', table: 'tst_billing_reminders', shape: 'map', cols: [] },
   { coll: 'importItems', table: 'tst_import_items', shape: 'array', key: byId, cols: [ix('source_id', 'key', 'sourceId'), ix('hash', 'key'), c('title', 'text'), c('url', 'text'), ix('status', 'key'), c('detected_date', 'key', 'detectedDate'), c('first_seen_at', 'when', 'firstSeenAt')] },
 ];
 

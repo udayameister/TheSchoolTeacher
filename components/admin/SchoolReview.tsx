@@ -27,3 +27,22 @@ export default function SchoolReview({ id, status }: { id: string; status: strin
     </div>
   );
 }
+
+/** Admin override of the school's subscription category (empty = derived from management type and classes). */
+export function CategoryPicker({ id, current, derived, categories }: { id: string; current: string; derived: string; categories: { id: string; name: string }[] }) {
+  const router = useRouter();
+  const [v, setV] = useState(current);
+  const [msg, setMsg] = useState<string | null>(null);
+  const save = async () => {
+    const r = await api('/api/admin/schools', { schoolId: id, planCategoryId: v });
+    setMsg(r.ok ? 'Saved.' : r.error || 'Failed.');
+    if (r.ok) router.refresh();
+  };
+  return (
+    <div className="flex flex-wrap items-end gap-2">
+      <label><span className="label">Subscription category</span><select className="input" value={v} onChange={e => setV(e.target.value)}><option value="">Automatic ({derived || 'none'})</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+      <button type="button" className="btn-ghost" onClick={save}>Set</button>
+      <span aria-live="polite" className="text-sm">{msg}</span>
+    </div>
+  );
+}

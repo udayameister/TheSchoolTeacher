@@ -1,6 +1,6 @@
 import { randomBytes } from 'crypto';
 import { openStore, type Db } from './persist';
-import type { Application, ApplicationNote, AuditEntry, CandidateProfile, ImportItem, ImportSource, Interview, InterviewSlot, Job, JobAlert, MasterItem, MasterKind, Offer, OtpChallenge, OutboxItem, PanelScore, SavedJob, School, SchoolGroup, Session, StaffInvite, StoredDocument, TalentInvite, TokenRecord, TrackedJob, UserAccount } from '@/types';
+import type { Application, ApplicationNote, AuditEntry, BillingSettings, CandidateProfile, ImportItem, ImportSource, Interview, InterviewSlot, Job, JobAlert, MasterItem, MasterKind, Offer, OtpChallenge, OutboxItem, PanelScore, Payment, SavedJob, School, SchoolEvent, SchoolGroup, Session, StaffInvite, StoredDocument, TalentInvite, TokenRecord, TrackedJob, UserAccount } from '@/types';
 import { seedMasterData } from '@/lib/masterData/seed';
 
 /*
@@ -44,6 +44,12 @@ export interface Collections {
   talentInvites: TalentInvite[];
   importSources: ImportSource[];
   importItems: ImportItem[];
+  payments: Payment[];
+  events: SchoolEvent[];
+  /** Admin billing settings (undefined until first saved: defaults apply). */
+  billing?: Partial<BillingSettings>;
+  /** Renewal reminders already sent ("<schoolId>:<until>:<days>" → day). */
+  billingReminders: Record<string, string>;
   /** Version of the master-data seed that was last applied (new seed kinds are added, edits are never overwritten). */
   masterSeedVersion: number;
 }
@@ -59,8 +65,8 @@ function queue<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 function ensureShape(db: Db): void {
-  for (const k of ['users', 'outbox', 'audit', 'suppressed', 'schools', 'groups', 'appNotes', 'jobs', 'documents', 'applications', 'savedJobs', 'tracked', 'alerts', 'staffInvites', 'slots', 'interviews', 'panelScores', 'offers', 'talentInvites', 'importSources', 'importItems'] as const) if (!Array.isArray(db[k])) db[k] = [];
-  for (const k of ['sessions', 'tokens', 'otp', 'master', 'profiles', 'alertState', 'jobViews', 'siteVisits'] as const) if (!db[k] || typeof db[k] !== 'object' || Array.isArray(db[k])) db[k] = {};
+  for (const k of ['users', 'outbox', 'audit', 'suppressed', 'schools', 'groups', 'appNotes', 'jobs', 'documents', 'applications', 'savedJobs', 'tracked', 'alerts', 'staffInvites', 'slots', 'interviews', 'panelScores', 'offers', 'talentInvites', 'importSources', 'importItems', 'payments', 'events'] as const) if (!Array.isArray(db[k])) db[k] = [];
+  for (const k of ['sessions', 'tokens', 'otp', 'master', 'profiles', 'alertState', 'jobViews', 'siteVisits', 'billingReminders'] as const) if (!db[k] || typeof db[k] !== 'object' || Array.isArray(db[k])) db[k] = {};
   if (typeof db.masterSeedVersion !== 'number') db.masterSeedVersion = 0;
   seedMasterData(db as unknown as Collections);
 }

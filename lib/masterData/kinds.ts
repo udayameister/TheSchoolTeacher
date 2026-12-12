@@ -146,6 +146,9 @@ export const KINDS: KindDef[] = [
     meta: [
       { key: 'annualPrice', label: 'Annual price (₹, before GST)', type: 'number', min: 0 },
       { key: 'maxBranches', label: 'Branches included', type: 'number', min: 1 },
+      { key: 'management', label: 'Applies to management types (codes)', type: 'text', hint: 'Comma separated, e.g. STATE_GOVT,GOVT_AIDED. Empty = any.' },
+      { key: 'upToClass', label: 'Applies up to class', type: 'number', min: 0, max: 12, hint: 'Highest class the school teaches. Empty = any.' },
+      { key: 'minBranches', label: 'Applies to groups with at least … branches', type: 'number', min: 2, hint: 'Takes priority over the other rules. Empty = not used.' },
     ],
   },
 ];

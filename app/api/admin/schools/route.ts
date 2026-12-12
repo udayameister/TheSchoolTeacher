@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { fail, guard, isResponse, json, readJson } from '@/lib/server/http';
-import { withDb } from '@/lib/server/db';
+import { audit, withDb } from '@/lib/server/db';
 import { reviewSchool } from '@/lib/server/schools';
 import { sendVerificationDecision } from '@/lib/server/schoolEmails';
 import { runJobAlerts } from '@/lib/server/alerts';
@@ -13,6 +13,19 @@ export async function POST(req: NextRequest) {
   const g = await guard(req, { roles: ['platform_admin'] });
   if (isResponse(g)) return g;
   const b = await readJson(req);
+  // Subscription category override: { schoolId, planCategoryId } ('' = automatic).
+  if (b && typeof b.schoolId === 'string' && 'planCategoryId' in b) {
+    const err = await withDb(db => {
+      const school = db.schools.find(x => x.id === b.schoolId);
+      if (!school) return 'School not found.';
+      const cat = String(b.planCategoryId || '');
+      if (cat && !db.master.schoolCategories?.some(c => c.id === cat)) return 'Unknown category.';
+      school.planCategoryId = cat || undefined;
+      audit(db, { actorId: g.user!.id, action: 'school.category', target: school.id, detail: cat || 'auto' });
+      return null;
+    });
+    return err ? fail(err) : json({ ok: true });
+  }
   const decision = b?.decision;
   if (!b || typeof b.schoolId !== 'string' || !['verified', 'rejected', 'pending'].includes(String(decision))) return fail('Invalid request.');
   const r = await withDb(db => {

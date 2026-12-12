@@ -6,7 +6,7 @@ import { api } from '@/lib/clientApi';
 
 const TABS = [
   ['/school', 'dashboard'], ['/school/jobs', 'jobs'], ['/school/applicants', 'applicants'], ['/school/interviews', 'interviews'], ['/school/talent', 'talent'],
-  ['/school/offers', 'offers'], ['/school/reports', 'reports'], ['/school/team', 'team'], ['/school/profile', 'profile'],
+  ['/school/offers', 'offers'], ['/school/reports', 'reports'], ['/school/team', 'team'], ['/school/profile', 'profile'], ['/school/billing', 'billing'],
 ] as const;
 
 /** `tabs`: the sections this person may use (decided on the server from their role). */

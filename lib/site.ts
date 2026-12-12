@@ -9,7 +9,7 @@ export const TERMS_VERSION = '2026-11-draft';
 export const PRIVACY_VERSION = '2026-11-draft';
 
 /** Routes that must never appear in search results (also sent as X-Robots-Tag, see next.config.mjs). */
-export const PRIVATE_PREFIXES = ['/admin', '/candidate', '/school', '/account', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/api'];
+export const PRIVATE_PREFIXES = ['/admin', '/candidate', '/school$', '/school/', '/account', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/api', '/invoice', '/events/mine'];
 
 export function absoluteUrl(path: string): string {
   return `${SITE_URL}${path.startsWith('/') ? path : `/${path}`}`;

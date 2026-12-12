@@ -4,7 +4,9 @@ import { lookupOf } from '@/lib/server/catalog';
 import { lookupUdise } from '@/lib/server/udise';
 import { udisePrefixWarning } from '@/lib/server/schools';
 import { nameOf, namesOf } from '@/lib/jobs/display';
-import SchoolReview from '@/components/admin/SchoolReview';
+import SchoolReview, { CategoryPicker } from '@/components/admin/SchoolReview';
+import { categoryOf, schoolAccess } from '@/lib/server/billing';
+import { listMaster } from '@/lib/server/masterData';
 
 export const metadata = { title: 'School verification' };
 
@@ -25,7 +27,10 @@ export default async function AdminSchools({ searchParams }: { searchParams: Pro
         warning: udisePrefixWarning(lookup, x.udiseCode, x.stateId),
         group: x.groupId ? db.groups.find(g => g.id === x.groupId)?.name : null,
         jobs: db.jobs.filter(j => j.schoolId === x.id).length,
+        category: categoryOf(db, { ...x, planCategoryId: undefined })?.name || '',
+        access: schoolAccess(db, x),
       })),
+      categories: listMaster(db, 'schoolCategories').map(c => ({ id: c.id, name: c.name })),
     };
   });
   const dir = new Map(await Promise.all(d.rows.map(async r => [r.x.id, await lookupUdise(r.x.udiseCode)] as const)));
@@ -40,7 +45,7 @@ export default async function AdminSchools({ searchParams }: { searchParams: Pro
       <p className="hint">Check the code on the official UDISE+ portal (udiseplus.gov.in, “Know your school”) when the directory has no entry. Never verify a school you could not check.</p>
       {!d.rows.length ? <p className="card text-ink-soft">Nothing here.</p> : (
         <ul className="space-y-4">
-          {d.rows.map(({ x, owner, dupes, warning, group, jobs }) => {
+          {d.rows.map(r => { const { x, owner, dupes, warning, group, jobs } = r;
             const rec = dir.get(x.id);
             return (
               <li key={x.id} className="card grid gap-4 lg:grid-cols-[1fr_320px]">
@@ -64,9 +69,13 @@ export default async function AdminSchools({ searchParams }: { searchParams: Pro
                     {row('Submitted', x.submittedAt?.slice(0, 16).replace('T', ' '))}
                     {row('Vacancies', String(jobs))}
                     {row('Last note', x.verificationNote)}
+                    {row('Access', `${r.access.reason.replace('_', ' ')}${r.access.until ? ` until ${r.access.until}` : ''}`)}
                   </dl>
                 </div>
-                <SchoolReview id={x.id} status={x.verification} />
+                <div className="space-y-4">
+                  <SchoolReview id={x.id} status={x.verification} />
+                  <CategoryPicker id={x.id} current={x.planCategoryId || ''} derived={r.category} categories={d.categories} />
+                </div>
               </li>
             );
           })}

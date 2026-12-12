@@ -3,12 +3,16 @@ import { requireRole } from '@/lib/server/http';
 import { ROLES } from '@/types';
 import { ChangePassword, SignOutOthers } from '@/components/account/AccountForms';
 import ResendVerification from '@/components/account/ResendVerification';
+import Link from 'next/link';
+import { withDb } from '@/lib/server/db';
+import { money as inr } from '@/lib/money';
 import { EmailPreferences, PrivacyTools } from '@/components/account/PrivacyTools';
 
 export const metadata = { title: 'My account', robots: { index: false } };
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ change?: string }> }) {
   const [user, { t }, q] = await Promise.all([requireRole(ROLES, '/account'), getT(), searchParams]);
+  const payments = await withDb(db => db.payments.filter(p => p.userId === user.id && p.status === 'paid').map(p => ({ id: p.id, invoice: p.invoiceNumber, date: (p.paidAt || '').slice(0, 10), amount: p.amount, product: p.product })));
   const row = (label: string, value: React.ReactNode) => (
     <div className="grid gap-1 py-2 sm:grid-cols-3"><dt className="font-semibold">{label}</dt><dd className="sm:col-span-2">{value}</dd></div>
   );
@@ -33,6 +37,12 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <h2 className="mb-3 text-lg font-bold">{t('account.security')}</h2>
         <SignOutOthers />
       </section>
+      {payments.length > 0 && (
+        <section className="card scroll-mt-4" id="payments">
+          <h2 className="mb-3 text-lg font-bold">{t('billing.myPayments')}</h2>
+          <ul className="divide-y divide-line">{payments.map(p => <li key={p.id} className="flex flex-wrap justify-between gap-2 py-2"><span><Link href={`/invoice/${p.id}`}>{p.invoice}</Link> · {t(`pay.product_${p.product}`)}</span><span>{p.date} · {inr(p.amount)}</span></li>)}</ul>
+        </section>
+      )}
       <section className="card scroll-mt-4" id="email">
         <h2 className="mb-3 text-lg font-bold">{t('privacy.emailTitle')}</h2>
         <EmailPreferences unsubscribed={user.unsubscribed || []} candidate={user.role === 'candidate'} />

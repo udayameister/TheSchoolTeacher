@@ -2,12 +2,17 @@ import Link from 'next/link';
 import Image from 'next/image';
 import {
   ArrowRight, BadgeCheck, BadgeIndianRupee, BarChart3, BellRing, Building2, CalendarCheck, CalendarClock, CalendarDays, ClipboardCheck,
-  Eye, FilePlus2, FileSignature, FileText, FolderLock, Gauge, Gift, GraduationCap, Landmark, Languages, ListChecks, Presentation, School,
+  Eye, FilePlus2, FileSignature, FileText, FolderLock, Gauge, Gift, GraduationCap, HeartHandshake, Landmark, Languages, ListChecks, Presentation, School,
   Search, Send, ShieldCheck, Sparkles, Target, Users, UsersRound,
 } from 'lucide-react';
 import { getT } from '@/lib/i18n/server';
 import { itemName } from '@/lib/i18n/translate';
 import { withDb } from '@/lib/server/db';
+import { billingSettings, liveEvents } from '@/lib/server/billing';
+import { razorpayConfigured } from '@/lib/server/payments';
+import { currentUser } from '@/lib/server/http';
+import { eventWhen } from '@/lib/eventFormat';
+import DonationBox from '@/components/home/DonationBox';
 import { listMaster } from '@/lib/server/masterData';
 import { lookupOf, publicJobs } from '@/lib/server/catalog';
 import { publicSchools } from '@/lib/server/publicSchools';
@@ -55,8 +60,11 @@ export default async function HomePage() {
       notices: open.filter(j => j.kind === 'government').slice(0, 4),
       stats: { open: open.length, govt: open.filter(j => j.kind === 'government').length, schools: publicSchools(db).length, boards: listMaster(db, 'boards').length, tets: listMaster(db, 'tetExams').length },
       lookup: lookupOf(db),
+      events: liveEvents(db).slice(0, 3),
+      donations: (() => { const b = billingSettings(db).donations; return b.enabled && razorpayConfigured() ? b : null; })(),
     };
   });
+  const signedIn = !!(await currentUser());
   const faqs = [1, 2, 3, 4].map(n => ({ q: t(`home.faq${n}q`), a: t(`home.faq${n}a`) }));
   const orgLd = {
     '@context': 'https://schema.org', '@type': 'Organization', name: SITE_NAME, url: SITE_URL, logo: absoluteUrl('/brand/logo-mark-512.png'),
@@ -233,6 +241,29 @@ export default async function HomePage() {
           </div>
         </Reveal>
       </section>
+
+      {/* Events and contributions */}
+      {(d.events.length > 0 || d.donations) && (
+        <section className="container-page grid gap-6 py-12 lg:grid-cols-2" aria-labelledby="events-h">
+          <Reveal className="card border-maroon-100">
+            <h2 id="events-h" className="flex items-center gap-2 text-2xl font-bold"><CalendarDays size={24} className="text-maroon-700" aria-hidden="true" />{t('home.eventsTitle')}</h2>
+            <p className="text-[#4A3E41]">{t('home.eventsIntro')}</p>
+            {d.events.length ? (
+              <ul className="mt-3 divide-y divide-maroon-100">
+                {d.events.map(e => <li key={e.id} className="py-2"><Link href={`/events/${e.id}`} className="font-semibold">{e.title}</Link><p className="text-sm text-[#4A3E41]">{e.organiser} · {eventWhen(e, locale)}</p></li>)}
+              </ul>
+            ) : <p className="mt-3 text-[#4A3E41]">{t('home.eventsEmpty')}</p>}
+            <div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold"><Link href="/events">{t('home.eventsAll')}</Link><Link href="/events/mine">{t('home.eventsList')}</Link></div>
+          </Reveal>
+          {d.donations && (
+            <Reveal className="card border-maroon-100">
+              <h2 className="flex items-center gap-2 text-2xl font-bold"><HeartHandshake size={24} className="text-maroon-700" aria-hidden="true" />{t('home.donateTitle')}</h2>
+              <p className="mb-3 text-[#4A3E41]">{t('home.donateIntro')}</p>
+              <DonationBox min={d.donations.minInr} max={d.donations.maxInr} signedIn={signedIn} />
+            </Reveal>
+          )}
+        </section>
+      )}
 
       {/* About */}
       <section id="about" className="scroll-mt-20 border-y border-maroon-100 bg-white py-14" aria-labelledby="about-h">
