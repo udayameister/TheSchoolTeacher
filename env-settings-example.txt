@@ -36,6 +36,11 @@ AUTH_SECRET=
 # this account with this password and forces a password change. Remove both lines after that.
 # ADMIN_EMAIL=you@theschoolteacher.in
 # ADMIN_INITIAL_PASSWORD=a-temporary-password-123
+# FORGOTTEN ADMIN PASSWORD (or a new admin email): set ADMIN_EMAIL to the email to sign in with and
+# ADMIN_RECOVERY_PASSWORD to a new temporary password (12+ characters), publish, then sign in with them. That
+# account becomes the administrator with this password and must choose a new one at once. Each value works once.
+# Delete ADMIN_RECOVERY_PASSWORD afterwards.
+# ADMIN_RECOVERY_PASSWORD=
 # Administrators also enter a code sent by email after their password, once email is set up.
 # Set to off to skip that step (not recommended).
 # ADMIN_EMAIL_CODE=on

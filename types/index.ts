@@ -36,6 +36,8 @@ export interface UserAccount {
   /** "pbkdf2_sha256$<iterations>$<salt>$<hash>"; empty for accounts that only use Google or email codes. */
   passwordHash: string;
   mustChangePassword?: boolean;
+  /** Fingerprint of the last ADMIN_RECOVERY_PASSWORD applied to this account (so each recovery value works once). */
+  recoveryKey?: string | null;
   phone?: string | null;
   phoneVerified?: boolean;
   /** For school_admin / school_staff: the school the account is working on (a group admin can switch branches). */

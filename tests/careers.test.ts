@@ -233,4 +233,26 @@ describe('visit counter', () => {
     eq(s.total, 3); eq(s.today, 2); eq(s.since, '2026-11-12');
     ok(isBotAgent('Googlebot/2.1') && isBotAgent(null) && !isBotAgent('Mozilla/5.0 (Linux; Android 14) Chrome/130 Mobile'));
   });
+  it('counts page views by section and unique visitors, skips private pages, and reports', async () => {
+    const { recordHit, sectionOf, visitReport } = await import('@/lib/server/visits');
+    eq([sectionOf('/'), sectionOf('/jobs?state=AP'), sectionOf('/jobs/job_1'), sectionOf('/schools/abc'), sectionOf('/career/tet'), sectionOf('/refund-policy'), sectionOf('/x/y')], ['home', 'jobs', 'job', 'school', 'career', 'legal', 'other']);
+    eq([sectionOf('/admin/visits'), sectionOf('/school/billing'), sectionOf('/candidate'), sectionOf('/events/mine'), sectionOf(42)], [null, null, null, null, 'home']);
+    const at = new Date('2026-12-12T06:00:00Z');
+    const r = await withDb(db => {
+      db.siteVisits = {};
+      recordHit(db, { path: '/', visit: true, firstToday: true }, at);
+      recordHit(db, { path: '/jobs' }, at);
+      recordHit(db, { path: '/jobs/abc' }, at);
+      recordHit(db, { path: '/admin', visit: true }, at);
+      recordHit(db, { path: '/jobs', visit: true, firstToday: true }, new Date('2026-12-11T06:00:00Z'));
+      db.siteVisits['s:2026-01-01:jobs'] = 5; db.siteVisits['2024-01-01'] = 9;
+      recordHit(db, { path: '/' }, at);
+      return { rep: visitReport(db, at), keys: Object.keys(db.siteVisits) };
+    });
+    eq([r.rep.today.visits, r.rep.today.visitors, r.rep.today.views], [2, 1, 4]);
+    eq([r.rep.yesterday.visits, r.rep.yesterday.views, r.rep.total, r.rep.views], [1, 1, 3, 5]);
+    eq(r.rep.days.length, 30); eq(r.rep.days[29].day, '2026-12-12');
+    eq(r.rep.sections.map(s => [s.section, s.last30]), [['home', 2], ['jobs', 2], ['job', 1]]);
+    ok(!r.keys.includes('s:2026-01-01:jobs') && !r.keys.includes('2024-01-01'), 'old keys pruned');
+  });
 });

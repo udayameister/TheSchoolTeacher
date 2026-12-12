@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import VisitTracker from '@/components/VisitTracker';
 import { I18nProvider } from '@/lib/i18n/client';
 import { getT } from '@/lib/i18n/server';
 import { LOCALE_TAGS } from '@/lib/i18n/config';
@@ -37,6 +38,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Navbar />
           <main id="main" className="w-full flex-1">{children}</main>
           <Footer />
+          <VisitTracker />
         </I18nProvider>
       </body>
     </html>

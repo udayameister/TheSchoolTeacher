@@ -3,6 +3,7 @@ import { withDb } from '@/lib/server/db';
 import { storageStatus } from '@/lib/server/persist';
 import { emailConfigured } from '@/lib/server/mailer';
 import { googleConfigured } from '@/lib/server/oidc';
+import { visitStats } from '@/lib/server/visits';
 
 export default async function AdminHome() {
   const [stats, storage] = await Promise.all([
@@ -13,6 +14,7 @@ export default async function AdminHome() {
       failedMail: db.outbox.filter(o => o.status === 'failed').length,
       pendingSchools: db.schools.filter(x => x.verification === 'pending' && !x.demo).length,
       queuedMail: db.outbox.filter(o => o.status === 'queued').length,
+      visits: visitStats(db),
     })),
     storageStatus(),
   ]);
@@ -23,12 +25,14 @@ export default async function AdminHome() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Administration</h1>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {tile('Accounts', stats.users, '/admin/users')}
         {tile('Teachers', stats.byRole.candidate || 0)}
         {tile('School accounts', (stats.byRole.school_admin || 0) + (stats.byRole.school_staff || 0))}
         {tile('Schools waiting for verification', stats.pendingSchools, '/admin/schools')}
         {tile('Master data to verify', stats.verify, '/admin/master')}
+        {tile('Visits today', stats.visits.today, '/admin/visits')}
+        {tile('All-time visits', stats.visits.total, '/admin/visits')}
       </div>
       <section className="card">
         <h2 className="text-lg font-bold">System</h2>

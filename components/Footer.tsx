@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Logo } from './Logo';
 import { getT } from '@/lib/i18n/server';
 import { COMPANY_CREDIT } from '@/lib/site';
+import VisitCounter from '@/components/home/VisitCounter';
 
 export default async function Footer() {
   const { t } = await getT();
@@ -26,7 +27,7 @@ export default async function Footer() {
       </div>
       <div className="border-t border-line">
         <div className="container-page flex flex-col gap-1 py-4 text-sm text-ink-muted sm:flex-row sm:justify-between">
-          <span>{t('footer.rights', { year: new Date().getFullYear() })}</span>
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">{t('footer.rights', { year: new Date().getFullYear() })}<VisitCounter variant="footer" /></span>
           <span>
             {before}{COMPANY_CREDIT.name} (<a href={COMPANY_CREDIT.url} rel="noopener">{COMPANY_CREDIT.label}</a>){after}
           </span>

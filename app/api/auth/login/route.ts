@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { fail, guard, isResponse, json, readJson } from '@/lib/server/http';
-import { authenticate, ensureBootstrapAdmin, normEmail } from '@/lib/server/auth';
+import { applyAdminRecovery, authenticate, ensureBootstrapAdmin, normEmail } from '@/lib/server/auth';
 import { allow, resetLimit, retryAfter } from '@/lib/server/security';
 import { emailConfigured } from '@/lib/server/mailer';
 import { startChallenge } from '@/lib/server/otp';
@@ -24,6 +24,7 @@ export async function POST(req: NextRequest) {
     return fail('Too many sign-in attempts. Please wait 15 minutes and try again.', 429, { retryAfter: Math.max(retryAfter(keys[0]), 60) });
   }
   await ensureBootstrapAdmin();
+  if (process.env.ADMIN_RECOVERY_PASSWORD && email === normEmail(process.env.ADMIN_EMAIL)) await applyAdminRecovery();
   const r = await authenticate(email, String(b.password || ''));
   if (!r.ok) return fail(r.error, 401);
   resetLimit(keys[0]);

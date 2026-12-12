@@ -129,6 +129,34 @@ export async function ensureBootstrapAdmin(): Promise<void> {
   });
 }
 
+/**
+ * Administrator recovery for a forgotten password (or a new admin email), controlled from the hosting secrets:
+ * set ADMIN_EMAIL to the admin's sign-in email and ADMIN_RECOVERY_PASSWORD to a temporary password, then sign in
+ * with them. The account with that email (created if missing) becomes a platform administrator with that password,
+ * all its sessions end, and it must choose a new password at once. Each recovery value works only once: after
+ * the new password is set, the same secret does nothing. Remove ADMIN_RECOVERY_PASSWORD afterwards.
+ */
+export async function applyAdminRecovery(): Promise<void> {
+  const email = normEmail(process.env.ADMIN_EMAIL);
+  const password = process.env.ADMIN_RECOVERY_PASSWORD || '';
+  if (!email || !isEmail(email) || password.length < 12) return;
+  const key = digest(`admin-recovery|${email}|${password}`);
+  const done = await withDb(db => findByEmail(db, email)?.recoveryKey === key);
+  if (done) return;
+  const hash = await hashPassword(password);
+  await withDb(db => {
+    let u = findByEmail(db, email);
+    if (u?.recoveryKey === key) return;
+    if (!u) {
+      u = { id: newId('usr'), email, name: 'Platform administrator', role: 'platform_admin', status: 'active', emailVerified: true, passwordHash: hash, consents: [], createdAt: nowIso(), lastLoginAt: null };
+      db.users.push(u);
+    }
+    Object.assign(u, { role: 'platform_admin', status: 'active', emailVerified: true, passwordHash: hash, mustChangePassword: true, recoveryKey: key, schoolId: null, staffRole: null, groupId: null });
+    for (const [k, s] of Object.entries(db.sessions)) if (s.userId === u.id) delete db.sessions[k];
+    audit(db, { actorId: null, action: 'account.admin_recovery', target: u.id, detail: email });
+  });
+}
+
 // ------------------------------------------------------------------ sessions
 
 export async function createSession(userId: string, meta: { remember?: boolean; device?: string; ip?: string; method?: string } = {}): Promise<{ token: string; maxAge: number | undefined }> {

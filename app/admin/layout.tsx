@@ -5,6 +5,7 @@ export const metadata = { title: 'Administration', robots: { index: false } };
 
 const NAV = [
   { href: '/admin', label: 'Dashboard' },
+  { href: '/admin/visits', label: 'Site visits' },
   { href: '/admin/schools', label: 'School verification' },
   { href: '/admin/udise', label: 'UDISE+ directory' },
   { href: '/admin/imports', label: 'Job import queue' },

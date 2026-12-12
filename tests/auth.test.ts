@@ -78,3 +78,33 @@ describe('auth', () => {
     delete process.env.ADMIN_EMAIL; delete process.env.ADMIN_INITIAL_PASSWORD;
   });
 });
+
+describe('admin recovery', () => {
+  it('resets a forgotten admin password from the hosting secrets, once per value', async () => {
+    const { applyAdminRecovery } = await import('@/lib/server/auth');
+    const reg = await registerUser({ name: 'Owner', email: 'owner-rec@example.com', password: 'Old forgotten pass 1', role: 'candidate', consents });
+    ok(reg.ok);
+    const s = await createSession(reg.ok ? reg.user.id : '');
+    process.env.ADMIN_EMAIL = 'Owner-Rec@example.com';
+    process.env.ADMIN_RECOVERY_PASSWORD = 'short';
+    await applyAdminRecovery();
+    ok(!(await authenticate('owner-rec@example.com', 'short')).ok, 'short recovery value ignored');
+    process.env.ADMIN_RECOVERY_PASSWORD = 'Temporary recovery 2026';
+    await applyAdminRecovery();
+    const a = await authenticate('owner-rec@example.com', 'Temporary recovery 2026');
+    ok(a.ok);
+    if (!a.ok) return;
+    eq([a.user.role, a.user.mustChangePassword], ['platform_admin', true]);
+    eq(await userForSession(s.token), null, 'old sessions end');
+    ok(!(await setPassword(a.user.id, 'My brand new admin 77', a.user.id)), 'new password set');
+    await applyAdminRecovery();
+    ok(!(await authenticate('owner-rec@example.com', 'Temporary recovery 2026')).ok, 'same value does not apply twice');
+    ok((await authenticate('owner-rec@example.com', 'My brand new admin 77')).ok);
+    process.env.ADMIN_EMAIL = 'fresh-admin@example.com';
+    process.env.ADMIN_RECOVERY_PASSWORD = 'Another temporary 2026';
+    await applyAdminRecovery();
+    const b = await authenticate('fresh-admin@example.com', 'Another temporary 2026');
+    ok(b.ok && b.user.role === 'platform_admin', 'new admin email created');
+    delete process.env.ADMIN_EMAIL; delete process.env.ADMIN_RECOVERY_PASSWORD;
+  });
+});
